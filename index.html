@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gửi Nguyên Anh 💌</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Pangolin&display=swap&subset=vietnamese" rel="stylesheet">
+<style>
+  :root {
+    --pink: #ff8fab;
+    --pink-dark: #e05780;
+    --pink-light: #ffe5ec;
+    --paper: #fffaf3;
+    --ink: #5a3e4b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: 'Pangolin', 'Segoe UI', sans-serif;
+    color: var(--ink);
+    background: linear-gradient(160deg, #ffd6e0 0%, #ffeef3 45%, #e8e1ff 100%);
+    min-height: 100vh;
+    overflow-x: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* ---------- floating hearts ---------- */
+  #hearts { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+  .float-heart {
+    position: absolute;
+    bottom: -40px;
+    animation: floatUp linear forwards;
+    opacity: .7;
+    user-select: none;
+  }
+  @keyframes floatUp {
+    0%   { transform: translateY(0) rotate(0deg); opacity: 0; }
+    10%  { opacity: .75; }
+    100% { transform: translateY(-110vh) rotate(25deg); opacity: 0; }
+  }
+
+  /* ---------- intro / envelope ---------- */
+  #intro {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 28px;
+    transition: opacity .6s ease, transform .6s ease;
+  }
+  #intro.hide { opacity: 0; transform: scale(.85); pointer-events: none; }
+  .hint {
+    font-family: 'Dancing Script', cursive;
+    font-size: 2.1rem;
+    color: var(--pink-dark);
+    text-align: center;
+    text-shadow: 0 2px 0 #fff;
+  }
+  .sub-hint {
+    font-size: 1.05rem;
+    color: #8a6575;
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+  @keyframes pulse { 50% { opacity: .45; } }
+
+  .envelope-wrap {
+    cursor: pointer;
+    animation: wobble 2.4s ease-in-out infinite;
+    filter: drop-shadow(0 18px 25px rgba(224, 87, 128, .25));
+  }
+  .envelope-wrap.opened { animation: none; cursor: default; }
+  @keyframes wobble {
+    0%, 100% { transform: rotate(-2deg) translateY(0); }
+    50%      { transform: rotate(2deg) translateY(-8px); }
+  }
+
+  .envelope {
+    position: relative;
+    width: 320px;
+    height: 210px;
+    perspective: 900px;
+  }
+  .env-back {
+    position: absolute; inset: 0;
+    background: #f7a1b8;
+    border-radius: 10px;
+  }
+  .letter-peek {
+    position: absolute;
+    left: 18px; right: 18px;
+    top: 14px;
+    height: 180px;
+    background: var(--paper);
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,.08);
+    z-index: 2;
+    padding: 20px;
+    font-family: 'Dancing Script', cursive;
+    font-size: 1.5rem;
+    color: var(--pink-dark);
+    text-align: center;
+    transition: transform .9s cubic-bezier(.3,1.3,.5,1) .55s;
+  }
+  .letter-peek small { display: block; font-family: 'Pangolin', sans-serif; font-size: .9rem; color: #a07888; margin-top: 6px; }
+  .env-front {
+    position: absolute; inset: 0;
+    z-index: 3;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .env-front::before, .env-front::after {
+    content: "";
+    position: absolute; inset: 0;
+  }
+  .env-front::before {
+    background: #ffb3c6;
+    clip-path: polygon(0 0, 50% 55%, 100% 0, 100% 100%, 0 100%);
+  }
+  .env-front::after {
+    background: #ffc2d1;
+    clip-path: polygon(0 100%, 50% 48%, 100% 100%);
+  }
+  .env-flap {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 62%;
+    background: #ff99b4;
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    transform-origin: top center;
+    z-index: 4;
+    transition: transform .6s ease, z-index 0s linear .3s;
+  }
+  .seal {
+    position: absolute;
+    left: 50%; top: 50%;
+    width: 58px; height: 58px;
+    margin: -38px 0 0 -29px;
+    background: radial-gradient(circle at 35% 30%, #ff6f91, #c9184a);
+    border-radius: 50%;
+    z-index: 5;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.6rem;
+    color: #fff;
+    box-shadow: 0 3px 8px rgba(150, 0, 40, .35), inset 0 -3px 6px rgba(0,0,0,.2);
+    transition: transform .4s ease, opacity .4s ease;
+  }
+
+  .envelope-wrap.opened .seal { transform: scale(0) rotate(90deg); opacity: 0; }
+  .envelope-wrap.opened .env-flap { transform: rotateX(180deg); z-index: 1; }
+  .envelope-wrap.opened .letter-peek { transform: translateY(-120px); }
+
+  /* ---------- full letter ---------- */
+  #letter-screen {
+    position: fixed; inset: 0;
+    z-index: 5;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    overflow-y: auto;
+    padding: 40px 16px 60px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .7s ease;
+  }
+  #letter-screen.show { opacity: 1; pointer-events: auto; }
+  .letter {
+    position: relative;
+    width: 100%;
+    max-width: 640px;
+    background:
+      repeating-linear-gradient(transparent 0 33px, #f6dfe6 33px 34px),
+      var(--paper);
+    border-radius: 14px;
+    padding: 48px 44px 40px;
+    box-shadow: 0 25px 60px rgba(150, 60, 90, .25);
+    transform: translateY(40px) scale(.95);
+    transition: transform .8s cubic-bezier(.2,1.2,.4,1);
+    line-height: 34px;
+    font-size: 1.15rem;
+  }
+  #letter-screen.show .letter { transform: none; }
+  .letter::before {
+    content: "";
+    position: absolute;
+    top: 0; bottom: 0; left: 30px;
+    width: 2px;
+    background: #ffc2d1;
+  }
+  .tape {
+    position: absolute;
+    top: -14px;
+    width: 110px; height: 30px;
+    background: rgba(255, 179, 198, .75);
+    box-shadow: 0 2px 4px rgba(0,0,0,.06);
+  }
+  .tape.l { left: 30px; transform: rotate(-6deg); }
+  .tape.r { right: 30px; transform: rotate(5deg); }
+
+  .letter h1 {
+    font-family: 'Dancing Script', cursive;
+    font-size: 2.6rem;
+    color: var(--pink-dark);
+    line-height: 1.2;
+    margin-bottom: 18px;
+  }
+  .letter p { margin-bottom: 17px; }
+  .letter .hl { color: var(--pink-dark); font-weight: bold; }
+  .sticker {
+    display: inline-block;
+    animation: bounce 1.4s ease-in-out infinite;
+  }
+  @keyframes bounce { 50% { transform: translateY(-5px); } }
+
+  .note {
+    position: relative;
+    background: #fff0f5;
+    border: 2px dashed var(--pink);
+    border-radius: 14px;
+    padding: 22px 22px 18px;
+    margin: 26px 0 22px;
+    line-height: 1.7;
+  }
+  .note-label {
+    position: absolute;
+    top: -15px; left: 18px;
+    background: var(--pink-dark);
+    color: #fff;
+    font-size: .9rem;
+    padding: 2px 14px;
+    border-radius: 20px;
+    line-height: 26px;
+  }
+  .note q {
+    display: block;
+    font-size: 1.15rem;
+    quotes: "“" "”";
+  }
+  .signers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 16px;
+    justify-content: flex-end;
+  }
+  .signer {
+    font-family: 'Dancing Script', cursive;
+    font-size: 1.6rem;
+    color: var(--pink-dark);
+    background: #fff;
+    border-radius: 30px;
+    padding: 0 16px;
+    box-shadow: 0 2px 6px rgba(224, 87, 128, .15);
+    line-height: 42px;
+  }
+
+  /* ---------- forgive section ---------- */
+  .forgive {
+    text-align: center;
+    margin-top: 30px;
+    padding-top: 22px;
+    border-top: 2px dotted #f3c4d2;
+  }
+  .forgive h2 {
+    font-family: 'Dancing Script', cursive;
+    font-size: 2rem;
+    color: var(--pink-dark);
+    margin-bottom: 16px;
+  }
+  .btns {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    gap: 18px;
+    min-height: 60px;
+  }
+  .btn {
+    font-family: 'Pangolin', sans-serif;
+    font-size: 1.1rem;
+    border: none;
+    border-radius: 40px;
+    padding: 10px 26px;
+    cursor: pointer;
+    transition: transform .25s ease, background .2s;
+  }
+  .btn-yes {
+    background: linear-gradient(135deg, #ff8fab, #e05780);
+    color: #fff;
+    box-shadow: 0 6px 16px rgba(224, 87, 128, .35);
+  }
+  .btn-yes:hover { filter: brightness(1.07); }
+  .btn-no {
+    background: #eee;
+    color: #777;
+    transition: left .25s ease, top .25s ease;
+  }
+  .btn-no.runaway { position: fixed; z-index: 20; }
+  #no-msg { min-height: 30px; margin-top: 10px; color: #a07888; font-size: 1rem; }
+
+  /* ---------- thank-you overlay ---------- */
+  #thanks {
+    position: fixed; inset: 0;
+    z-index: 30;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(255, 229, 236, .85);
+    backdrop-filter: blur(4px);
+    opacity: 0; pointer-events: none;
+    transition: opacity .5s ease;
+    padding: 20px;
+  }
+  #thanks.show { opacity: 1; pointer-events: auto; }
+  .thanks-card {
+    background: #fff;
+    border-radius: 24px;
+    padding: 36px 30px;
+    max-width: 420px;
+    text-align: center;
+    box-shadow: 0 20px 50px rgba(224, 87, 128, .3);
+    transform: scale(.7);
+    transition: transform .6s cubic-bezier(.2,1.5,.4,1);
+  }
+  #thanks.show .thanks-card { transform: scale(1); }
+  .thanks-card .big { font-size: 4rem; line-height: 1; }
+  .thanks-card h3 {
+    font-family: 'Dancing Script', cursive;
+    font-size: 2.3rem;
+    color: var(--pink-dark);
+    margin: 12px 0 8px;
+  }
+  .thanks-card p { line-height: 1.6; margin-bottom: 18px; }
+
+  .burst {
+    position: fixed;
+    pointer-events: none;
+    z-index: 40;
+    font-size: 1.6rem;
+    animation: burst 1.3s ease-out forwards;
+  }
+  @keyframes burst {
+    0%   { transform: translate(0,0) scale(.4); opacity: 1; }
+    100% { transform: translate(var(--dx), var(--dy)) scale(1.2) rotate(var(--rot)); opacity: 0; }
+  }
+
+  /* ---------- music ---------- */
+  #yt-wrap {
+    position: fixed;
+    left: -9999px; bottom: 0;
+    width: 200px; height: 200px;
+    pointer-events: none;
+  }
+
+  @media (max-width: 520px) {
+    .envelope { width: 270px; height: 178px; }
+    .letter-peek { height: 150px; font-size: 1.25rem; }
+    .letter { padding: 42px 22px 30px 40px; font-size: 1.05rem; }
+    .letter::before { left: 22px; }
+    .letter h1 { font-size: 2.1rem; }
+    .hint { font-size: 1.7rem; }
+  }
+</style>
+</head>
+<body>
+
+<div id="hearts"></div>
+
+<!-- Music (hidden YouTube player) -->
+<div id="yt-wrap"><div id="yt"></div></div>
+<!-- Envelope -->
+<section id="intro">
+  <div class="hint">Có thư cho Nguyên Anh nè 💌</div>
+  <div class="envelope-wrap" id="envelope" role="button" tabindex="0" aria-label="Mở thư">
+    <div class="envelope">
+      <div class="env-back"></div>
+      <div class="letter-peek">
+        Sorry Nguyên Anh 🥺
+        <small>từ Ánh, Chi &amp; Phương Anh</small>
+      </div>
+      <div class="env-front"></div>
+      <div class="env-flap"></div>
+      <div class="seal">♥</div>
+    </div>
+  </div>
+  <div class="sub-hint">👆 Bấm vào phong bì để mở nha</div>
+</section>
+
+<!-- Letter -->
+<section id="letter-screen" aria-live="polite">
+  <article class="letter">
+    <span class="tape l"></span><span class="tape r"></span>
+
+    <h1>Gửi Nguyên Anh thân mến,</h1>
+
+    <p>Lúc nãy chơi <span class="hl">Liên Quân</span> thua, tụi tớ đã gửi ảnh trêu cậu, chọc chuyện cậu chơi <span class="hl">Richter</span> thua và chê cậu chơi dở. Tụi tớ trêu <span class="hl">quá đáng</span> rồi, xin lỗi cậu nhiều <span class="sticker">🥺</span></p>
+
+    <div class="note">
+      <span class="note-label">💬 Lời nhắn từ tụi tớ</span>
+      <q>Tớ thật sự xin lỗi, lần sau tớ sẽ chú ý hơn, không trêu cậu như thế nữa. Mong cậu đừng giận tớ lâu nhé, tớ vẫn rất quý cậu và trân trọng tình bạn của chúng mình.</q>
+      <div class="signers">
+        <span class="signer">Ánh</span>
+        <span class="signer">Chi</span>
+        <span class="signer">Phương Anh</span>
+      </div>
+    </div>
+
+    <div class="forgive">
+      <h2>Cậu tha lỗi cho tụi tớ nha?</h2>
+      <div class="btns">
+        <button class="btn btn-yes" id="yesBtn">Tha lỗi rồi 💖</button>
+        <button class="btn btn-no" id="noBtn">Chưa đâu 😤</button>
+      </div>
+      <div id="no-msg"></div>
+    </div>
+  </article>
+</section>
+
+<!-- Thank you -->
+<div id="thanks">
+  <div class="thanks-card">
+    <div class="big">🥰</div>
+    <h3>Yayyy, cảm ơn cậu!</h3>
+    <p>Ánh, Chi và Phương Anh hứa sẽ ngoan, không trêu Nguyên Anh quá đáng nữa đâu. Thương cậu nhiều lắm! 💕</p>
+    <button class="btn btn-yes" id="closeThanks">Đọc lại thư 💌</button>
+  </div>
+</div>
+
+<script>
+  // floating hearts background
+  const heartBox = document.getElementById('hearts');
+  const heartChars = ['💗', '💕', '💖', '🌸', '💞', '✨'];
+  function spawnHeart() {
+    const h = document.createElement('span');
+    h.className = 'float-heart';
+    h.textContent = heartChars[Math.floor(Math.random() * heartChars.length)];
+    h.style.left = Math.random() * 100 + 'vw';
+    h.style.fontSize = (14 + Math.random() * 22) + 'px';
+    const dur = 7 + Math.random() * 7;
+    h.style.animationDuration = dur + 's';
+    heartBox.appendChild(h);
+    setTimeout(() => h.remove(), dur * 1000);
+  }
+  setInterval(spawnHeart, 550);
+  for (let i = 0; i < 6; i++) setTimeout(spawnHeart, i * 150);
+
+  // music: YouTube player, plays as soon as possible and cannot be turned off
+  const VIDEO_ID = 'cMYYpvXPLkE';
+  let player = null, playerReady = false, playing = false, interacted = false;
+
+  const ytScript = document.createElement('script');
+  ytScript.src = 'https://www.youtube.com/iframe_api';
+  document.head.appendChild(ytScript);
+
+  window.onYouTubeIframeAPIReady = function () {
+    player = new YT.Player('yt', {
+      width: 200, height: 200,
+      videoId: VIDEO_ID,
+      playerVars: { autoplay: 1, controls: 0, disablekb: 1, loop: 1, playlist: VIDEO_ID, playsinline: 1 },
+      events: {
+        onReady: () => { playerReady = true; playMusic(); },
+        onError: e => console.warn('YouTube player error', e.data),
+        onStateChange: e => {
+          playing = e.data === YT.PlayerState.PLAYING;
+          // never let it stay paused or stopped
+          if (interacted && (e.data === YT.PlayerState.PAUSED || e.data === YT.PlayerState.ENDED)) {
+            setTimeout(playMusic, 300);
+          }
+        },
+      },
+    });
+  };
+  function playMusic() {
+    if (!playerReady || playing) return;
+    player.unMute();
+    player.setVolume(80);
+    player.playVideo();
+  }
+  // browsers block sound until the first interaction: start on any tap, click or key
+  ['pointerdown', 'touchstart', 'keydown'].forEach(ev =>
+    document.addEventListener(ev, () => { interacted = true; playMusic(); }, { passive: true }));
+
+  // open envelope
+  const envelope = document.getElementById('envelope');
+  const intro = document.getElementById('intro');
+  const letterScreen = document.getElementById('letter-screen');
+  let opened = false;
+  function openLetter() {
+    if (opened) return;
+    opened = true;
+    playMusic();
+    envelope.classList.add('opened');
+    setTimeout(() => intro.classList.add('hide'), 1700);
+    setTimeout(() => letterScreen.classList.add('show'), 2100);
+  }
+  envelope.addEventListener('click', openLetter);
+  envelope.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openLetter(); }
+  });
+
+  // runaway "no" button
+  const noBtn = document.getElementById('noBtn');
+  const yesBtn = document.getElementById('yesBtn');
+  const noMsg = document.getElementById('no-msg');
+  const pleads = [
+    'Đừng mà 🥺',
+    'Năn nỉ cậu đó 😭',
+    'Tụi tớ biết lỗi thật rồi mà 🙏',
+    'Cho tụi tớ cơ hội nha 💗',
+    'Nút kia mới đúng nè 👉',
+    'Hong bấm được đâu hehe 😝',
+  ];
+  let tries = 0;
+  function runAway(e) {
+    if (e) e.preventDefault();
+    tries++;
+    const pad = 20;
+    const w = noBtn.offsetWidth, h = noBtn.offsetHeight;
+    const x = pad + Math.random() * (window.innerWidth - w - pad * 2);
+    const y = pad + Math.random() * (window.innerHeight - h - pad * 2);
+    noBtn.classList.add('runaway');
+    noBtn.style.left = x + 'px';
+    noBtn.style.top = y + 'px';
+    noMsg.textContent = pleads[(tries - 1) % pleads.length];
+    const scale = Math.min(1 + tries * 0.12, 1.8);
+    yesBtn.style.transform = `scale(${scale})`;
+  }
+  noBtn.addEventListener('mouseenter', runAway);
+  noBtn.addEventListener('touchstart', runAway, { passive: false });
+  noBtn.addEventListener('click', runAway);
+
+  // yes!
+  const thanks = document.getElementById('thanks');
+  function burst(cx, cy) {
+    const chars = ['💖', '💗', '💕', '🌸', '✨', '🥰'];
+    for (let i = 0; i < 28; i++) {
+      const b = document.createElement('span');
+      b.className = 'burst';
+      b.textContent = chars[i % chars.length];
+      const angle = Math.random() * Math.PI * 2;
+      const dist = 120 + Math.random() * 220;
+      b.style.left = cx + 'px';
+      b.style.top = cy + 'px';
+      b.style.setProperty('--dx', Math.cos(angle) * dist + 'px');
+      b.style.setProperty('--dy', Math.sin(angle) * dist + 'px');
+      b.style.setProperty('--rot', (Math.random() * 360 - 180) + 'deg');
+      document.body.appendChild(b);
+      setTimeout(() => b.remove(), 1400);
+    }
+  }
+  yesBtn.addEventListener('click', e => {
+    burst(e.clientX, e.clientY);
+    noBtn.classList.remove('runaway');
+    noBtn.style.left = noBtn.style.top = '';
+    noBtn.style.display = 'none';
+    noMsg.textContent = 'Cậu tha lỗi cho tụi tớ rồi nè 💞';
+    yesBtn.style.transform = '';
+    setTimeout(() => thanks.classList.add('show'), 350);
+    setTimeout(() => burst(window.innerWidth / 2, window.innerHeight / 2), 700);
+  });
+  document.getElementById('closeThanks').addEventListener('click', () => thanks.classList.remove('show'));
+</script>
+</body>
+</html>
